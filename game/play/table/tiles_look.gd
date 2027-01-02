@@ -2,8 +2,9 @@ extends TableLook
 ## Island tiles (core/tables/island_tiles.gd). Three lie before whoever has the turn. One that is touched shows where it fits. There it
 ## hovers, and each touch turns it to the next way that fits. Nothing lies until the button is touched.
 
-const ROW := 0.392  ## Where the three lie, and how far apart.
-const APART := 0.150
+const ROW := 0.345  ## Where the three lie: between the whole island and the button under it. And how far apart.
+const APART := 0.128
+const WAITING := 0.80  ## How large they are until one is over the island.
 const HOVERS := 0.050
 
 var _cells := {}  ## Cell to its tile.
@@ -54,7 +55,7 @@ func _at(c: int) -> Transform3D:
 
 
 func _place(t: int) -> Transform3D:
-	return Transform3D(Basis.IDENTITY, Vector3((t - (s.o.size() - 1) * 0.5) * APART, 0.012, ROW))
+	return Transform3D(Basis.from_scale(Vector3.ONE * WAITING), Vector3((t - (s.o.size() - 1) * 0.5) * APART - 0.025, 0.012, ROW))
 
 
 func _lay_out() -> void:

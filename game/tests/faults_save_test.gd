@@ -437,7 +437,9 @@ func case_any_newer_piece_can_be_wrong() -> void:
 func _laid(id: String) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
-	var s := TableGames.begin(id, [0, 1], Sim.new(main.content, 7), 1, rng)
+	var fresh := Sim.new(sim.content, 7)
+	fresh.start_new(GameClock.time())
+	var s := TableGames.begin(id, [0, 1], fresh, 1, rng)
 	while not TableGames.is_over(s) and (id == "tiles" or int(s.n) < 5):
 		var place := TableGames.whose(s, [0, 1])
 		TableGames.play(s, place, TableGames.RULES[id].think(s, place, rng), rng)
