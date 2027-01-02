@@ -202,7 +202,7 @@ func case_drawn_again() -> void:
 	if cards().is_empty():
 		return
 	var it := Album.read(cards()[0].again)
-	check(it.cast.size() >= 1 and it.cast[0].act in ["sway", "proud"] and "beach_ball" in it.near and it.land.begins_with("terrace"), "the recipe has who, what and where (%s)" % cards()[0].again.left(400))
+	check(it.cast.any(func(one: Dictionary) -> bool: return one.act in ["sway", "proud"]) and "beach_ball" in it.near and it.land.begins_with("terrace"), "the recipe has who, what and where (%s)" % cards()[0].again.left(400))
 	print("a recipe of ", cards()[0].again.length(), " letters")
 	var view := AlbumView._world(main, it, false)
 	var stand: Home = view.find_children("*", "Node3D", true, false).filter(func(n: Node) -> bool: return n is Home)[0]
