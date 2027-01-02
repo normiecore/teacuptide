@@ -570,6 +570,7 @@ const TOGETHER := [
 	preload("res://play/pastimes/jetty.gd"),
 	preload("res://play/pastimes/knitting.gd"),
 	preload("res://play/pastimes/lamps.gd"),
+	preload("res://play/pastimes/benches.gd"),
 	preload("res://play/pastimes/lookout.gd"),
 	preload("res://play/pastimes/mending.gd"),
 	preload("res://play/pastimes/nurse.gd"),

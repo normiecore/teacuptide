@@ -62,6 +62,7 @@ var _eye := Vector3.ZERO
 var _aim := Vector3.ZERO
 var _cut := true
 var _writes := 0.0
+var _sat_for := 0.0
 var _ends := false
 
 
@@ -435,6 +436,10 @@ func _awaited() -> Array:
 # --- What comes next ----------------------------------------------------------------------------------------------------------
 
 
+func sits() -> bool:
+	return stop == "seat"
+
+
 func next_step() -> Dictionary:
 	match stop:
 		"start":
@@ -682,12 +687,14 @@ func aims(dt: float) -> bool:
 	var to := here + ahead * lerpf(3.4, 2.4, w) + sea * lerpf(0.6, 0.3, w) + Vector3(0, lerpf(1.0, -1.0, w), 0)
 	var eye := here - ahead * lerpf(5.6, 4.6, w) - sea * lerpf(1.9, 1.5, w) + Vector3(0, lerpf(3.0, 2.7, w), 0)
 	var quick := 2.2
+	_sat_for = _sat_for + dt if stop == "seat" else 0.0
 	match stop:
 		"seat":
 			sea = CoastPath.across(PathSide.SEAT)
 			var sits := PathSide.seat(_lane).origin if _friends.is_empty() else PathSide.seat(0).origin.lerp(PathSide.seat(1).origin, 0.5)
-			to = sits + sea * 5.0 + CoastPath.ahead(PathSide.SEAT) * 0.9 + Vector3(0, 0.3, 0)
-			eye = sits - sea * 4.2 - CoastPath.ahead(PathSide.SEAT) * 1.2 + Vector3(0, 1.9, 0)
+			var k := 1.0 if game.view.still else smoothstep(2.0, 16.0, _sat_for)  # Slowly further back and up, until the bay is most of the picture.
+			to = sits + sea * lerpf(5.0, 8.0, k) + CoastPath.ahead(PathSide.SEAT) * lerpf(0.9, 1.6, k) + Vector3(0, lerpf(0.3, 0.2, k), 0)
+			eye = sits - sea * lerpf(4.2, 6.0, k) - CoastPath.ahead(PathSide.SEAT) * lerpf(1.2, 1.6, k) + Vector3(0, lerpf(1.9, 3.2, k), 0)
 		"garden":
 			sea = CoastPath.across(PathSide.GARDEN)
 			to = PathSide.garden() + Vector3(0, 0.4, 0)

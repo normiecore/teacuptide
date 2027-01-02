@@ -845,7 +845,7 @@ func _tell_of_me() -> void:
 	if walker.is_walking() or not walker._hop.is_empty():
 		return
 	var person: PersonModel = game.person
-	var eats: String = game.cooking._eating if game.cooking._bites > 0.0 else ""
+	var eats: String = game.cooking.in_hand()
 	var now := "%s %s %s" % [person.action, eats, tile] if person.action + eats != "" else ""  # Whoever has walked is seen standing.
 	if now != _stood:
 		_stood = now
@@ -858,7 +858,7 @@ func _stance() -> Dictionary:
 		return {"a": ""}
 	var p := person.position
 	return {"a": person.action, "at": [snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)], "r": snappedf(person.rotation.y, 0.01),
-		"eat": game.cooking._eating if game.cooking._bites > 0.0 else ""}
+		"eat": game.cooking.in_hand()}
 
 
 ## Two people who end up on one tile: the guest steps aside. Everybody steps off a building site, and out from under

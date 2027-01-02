@@ -20,6 +20,8 @@ func who_is_here() -> int:
 func eat(dish: String) -> void:
 	main.cooking.eat(dish)
 	await until(func() -> bool: return Kitchen.is_fed(sim, main.clock.now()) and not main.cooking.is_eating(), "%s is eaten" % dish, 30.0)
+	if Cooking.is_drink(dish):  # That stays in the hand, and says what it does after the first sip.
+		await wait(3.0)
 
 
 func case_the_bowl_says_what_the_meal_does() -> void:
