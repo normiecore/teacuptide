@@ -146,6 +146,7 @@ func remove(one: Dictionary) -> void:
 		game.backup.faces.remove(one.home)
 		game.album.forget_home(one.home)
 		game.save_file.forget_home(one.home)
+		game.days.forget_home(one.home)
 		for copy: Dictionary in game.backup.spares():
 			if name_of(copy) == one.home and int(copy.at) <= one.until:
 				DirAccess.remove_absolute(copy.file)

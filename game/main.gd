@@ -20,7 +20,9 @@ enum Mode { LOADING, WAKING, NAMING, HOME, PROW, LOOKING, SHORE, MOVING, VISITIN
 var clock := GameClock.new()
 var content := Content.new()
 var sim := Sim.new(content)
+var _day_noted := false
 var save_file := SaveFile.new()
+var days := DayRecord.new()  ## What changed each day, on this phone only.
 var words: Dictionary
 var mode := Mode.LOADING
 var look := Look.new()
@@ -187,6 +189,9 @@ var choices := SettingsChoices.new(self)  ## What each choice in Settings does.
 
 func _ready() -> void:
 	words = JSON.parse_string(FileAccess.get_file_as_string("res://data/words.json"))
+	days.keep_out = func(folder: String) -> void:
+		if backup and backup.apple and backup.apple.has_method("keep_out_of_backup"):
+			backup.apple.keep_out_of_backup(folder)
 	if OS.get_name() == "Android":
 		HomeCopies.say_instead(words, words.android)
 	save_file.build = build_name()
@@ -2457,6 +2462,9 @@ func save(beside := false) -> void:
 		return
 	sim.state.test_skip_seconds = clock.skipped
 	backup.saved(sim.dirty)
+	if sim.dirty or not _day_noted:
+		_day_noted = true
+		days.note(Rooms.whole(sim), clock.now())
 	sim.dirty = false
 	if beside and not _bridge:  # A browser gives the game nobody to do it.
 		save_file.write_beside(Rooms.whole(sim))
