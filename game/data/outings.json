@@ -3,7 +3,8 @@
 "outings": [
  {"id": "cafe", "name": "The penguins' café", "short": "Penguin café", "at": "river_mouth", "most": 4, "say": "A drink by the window. Keith brings it over.", "ask": "Come for a coffee?"},
  {"id": "kayak", "name": "Down the river", "at": "green_pool", "most": 4, "say": "Up in a basket, and down by kayak.", "ask": "Come down the river?"},
- {"id": "coast_path", "name": "The coast path", "short": "Coast path", "at": "long_sand", "after": [{"been": "river_mouth"}], "most": 4, "say": "Round to River Mouth on foot, about five minutes.", "ask": "Come for a walk?"}
+ {"id": "coast_path", "name": "The coast path", "short": "Coast path", "at": "long_sand", "after": [{"been": "river_mouth"}], "most": 4, "say": "Round to River Mouth on foot, about five minutes.", "ask": "Come for a walk?"},
+ {"id": "campfire", "name": "Music round the fire", "at": "middle", "most": 4, "say": "A drum, a marimba and a harp. Evening comes when you sit down.", "ask": "Come and play by the fire?"}
 ],
 "words": {
  "book": "Outings",
