@@ -2,7 +2,8 @@ extends "res://tests/shot.gd"
 ## The camera from the player's own eyes: one spot with every stop of the first lens, all round, and with the player in front.
 ##   (as camera_shot.gd) -s res://tests/eyes_shot.gd -- OUT_FOLDER PLACE LIGHT [X,Y] [TURN]
 ## PLACE is home, seat (between the crab's eyes), or one of Shore's, such as river_mouth. X,Y is the tile, and TURN how far
-## to turn from where it opens, in radians. AROUND=1 takes eight pictures all round as well.
+## to turn from where it opens, in radians. AROUND=1 takes eight pictures all round as well,
+## and QUICK=1 leaves out the other lengths.
 
 var main: Node
 var out := ""
@@ -56,7 +57,7 @@ func _initialize() -> void:
 	if args.size() > 4:
 		main.postcards.eyes._yaw += float(args[4])
 	main.postcards.camera.hush()
-	for mm: float in [24.0, 35.0, 50.0, 85.0, 105.0]:
+	for mm: float in [24.0, 35.0, 50.0, 85.0, 105.0] if not OS.has_environment("QUICK") else [35.0]:
 		main.postcards.slide_to("length", mm)
 		await frames(30)
 		print("%d mm: %.1f high, %d draws, %dk triangles" % [mm, Glass.length_of(main.postcards.lens_of(main.postcards.camera.window()).high), Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0])
