@@ -5,7 +5,7 @@ extends "res://tests/close_test.gd"
 
 func _init() -> void:
 	if OS.get_environment("ONLY") == "":
-		OS.set_environment("ONLY", ",".join(["names", "rules", "old_home", "damaged", "a_picture", "looks_back", "ashore", "both_places"]))
+		OS.set_environment("ONLY", ",".join(["names", "rules", "old_home", "damaged", "a_picture", "looks_back", "ashore", "every_beach"]))
 
 
 func a_home() -> Sim:
@@ -164,19 +164,9 @@ func case_ashore() -> void:
 	check(false, "there is a wagtail on the beach")
 
 
-## The camera's note is the same at home and on a beach: whoever can be made out has one, with all that belongs to it.
-func case_both_places() -> void:
-	await calm_home()
-	main.light_override = "day"
-	for each: Array in [["christmas_beetle", 3], ["wagtail", 3]]:
-		var key := "home %d day" % int(sim.state.visit.number)
-		main.wildlife._drawn = {key: [{"id": each[0], "kind": each[1], "spot": "ground", "count": 1}]}
-		main.wildlife._shown.erase(main.wildlife.at_home)
-		main.wildlife._landing = key
-		var there := func() -> Array: return main.wildlife.at_home.ones.filter(func(o: Critters.One) -> bool: return o.id == each[0])
-		await until(func() -> bool: return not there.call().is_empty(), "%s comes" % each[0], 20.0)
-		there.call()[0].node.position = main.home.tile_middle(Vector2i(4, 4))
-		await every_note("at home", [there.call()[0].node])
+## Whoever can be made out through the camera on a beach has a note with all that belongs to it. The same at home is in
+## animal_name_test.gd.
+func case_every_beach() -> void:
 	for place: String in ["washing_cove", "long_sand"]:
 		await calm_home()
 		await go_out(place, "", "wagtail")
