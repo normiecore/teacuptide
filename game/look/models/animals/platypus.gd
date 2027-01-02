@@ -27,7 +27,7 @@ static func build(a: Animal, kind: int) -> void:
 	a.joint("body", Vector3(0, 0.0410, -0.02))
 	a.joint("head", Vector3(0, 0.0410, 0.092), "body")
 	a.share("body", "head", func(p: Vector3) -> float: return smoothstep(0.065, 0.125, p.z))
-	m.glow = Figure.FACE * 0.5
+	m.glow = lerpf(-2.0, Figure.FACE, 0.5)  # Between -1.5 and 0 it would shine blue at night.
 	a.loft([Vector3(0, 0.0350, -0.128), Vector3(0, 0.0410, -0.080), Vector3(0, 0.0440, -0.020), Vector3(0, 0.0420, 0.045), Vector3(0, 0.0390, 0.100), Vector3(0, 0.0370, 0.140), Vector3(0, 0.0340, 0.172)],
 			[Vector3(0.044, 0.026, 0.022), Vector3(0.064, 0.045, 0.033), Vector3(0.069, 0.050, 0.036), Vector3(0.060, 0.043, 0.034), Vector3(0.046, 0.033, 0.029), Vector3(0.043, 0.028, 0.026), Vector3(0.029, 0.017, 0.018)], coat, 14, 16)
 	a.on("head")
