@@ -12,6 +12,7 @@ extends RefCounted
 const ALL := {
 	"hill": {"ends": [["middle", "burrow"], ["burrows", "far_door"]], "after": [{"chapter": "doris:hers"}], "shut": "hill", "sound": "dig"},
 	"gull": {"ends": [["river_mouth", "path"], ["grass_shoulder", "round_door"]], "after": [], "shut": "", "sound": "step", "led": true},
+	"coast": {"ends": [["long_sand", "coast"], ["river_mouth", "coast"]], "after": [], "shut": "", "sound": "step", "led": true},
 	"rope": {"ends": [["green_pool", "rope"], ["middle", "rope"]], "after": [{"chapter": "monty:opening"}, {"heard": "doris:hers"}], "shut": "rope", "sound": "creak"},
 }
 const PULLS := 3  ## On the rope at the Green Pool, before the basket has come over for the first time.

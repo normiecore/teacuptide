@@ -609,6 +609,7 @@ func _what_it_is(kind: String, id: String) -> String:
 		"seed": return (words.cutting if Cuttings.is_one(id) else words.seed).format({"thing": game.content.name_of(id).to_lower()})
 		"keepsake": return game.words.keepsakes.get(id, "")
 		"cup": return words.cup
+		"plate": return words.plate
 		"lens": return words.tripod if id == "tripod" else words.lens.format({"thing": Glass.LENSES[id].name})
 	return ""
 

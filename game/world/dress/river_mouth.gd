@@ -18,6 +18,12 @@ static func dress(shore: Shore, nature: Nature) -> void:
 	nature.stands(NEVER)
 	BoathouseModels.house(nature.tall)
 	nature.stands(BoathouseModels.HOUSE)
+	CafeModels.house(nature.tall)
+	nature.stands(CafeModels.HOUSE)
+	for tile: Vector2i in CafeModels.BLOCKS:
+		shore.block(tile)
+		shore.kinds[tile] = "cafe"
+	shore.shade(Transform3D(Basis.IDENTITY, CafeModels.HOUSE), Vector2(1.2, 1.25), 0.7)
 	nature.stands(NEVER)  # Drawn together with the trees, but these stay where they are.
 	_trees(shore, nature)
 	if not Shore.bare:

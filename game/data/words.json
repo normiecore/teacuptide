@@ -59,6 +59,7 @@
    "sea_spinach": "Something green that doesn't mind the salt.",
    "beach_glory": "Something that wanders along the sand, flowering as it goes.",
    "sea_daisy": "Something small and yellow that likes a salty wind.",
+   "fan_flower": "Something mauve beside the coast path, between Long Sand and River Mouth.",
    "coconut": "Something very tall that leans out over a beach.",
    "pandanus": "Something by the beach that stands on stilts.",
    "taro": "Something with big leaves, where the ground is damp.",
@@ -315,6 +316,8 @@
    "plant": ["You've just picked this one. Give it a while, and there'll be more."]
   },
   "look_at": {
+   "cafe": ["The penguins' café. The door's open, and something's brewing."],
+   "coast_sign": ["A signpost for walkers. The path goes round to River Mouth."],
    "moored_boat": ["Somebody's boat, tied up short. This one isn't going anywhere."],
    "cairn": ["A pile of stones with a flag in it. It only means that you can't get any higher."],
    "rope_post": ["An old post. The rope goes to the next one, and that's all it does."],
@@ -657,7 +660,7 @@
   "bath": {"tap": "Touch the tap", "wipe": "Wipe the steam", "out": "Go out"},
   "boathouse": {"light": "Touch the lantern", "haul": "Slide the lantern up", "out": "Go out"},
   "house": {"open": "Open the door", "out": "Go out"},
-  "lodging": {"out": "Go out"},
+  "lodging": {"out": "Go out"}, "cafe": {"out": "Go out"},
   "hut": {"turn": "Slide to turn it", "out": "Go out"},
   "cupboard": {"lift": "Lift the lid", "out": "Go out"},
   "chamber": {"bell": "Touch the bell", "out": "Go out"},
@@ -1098,6 +1101,7 @@
   "dish": "{thing}. A bowl of it, in your satchel.",
   "cutting": "A cutting of {thing}, in wet newspaper.", "seed": "A {thing} seed, wrapped in newspaper.",
   "cup": "One of the old cups. It'll be on the dresser when you're home.",
+  "plate": "A name plate. It'll be on your postbox when you're home.",
   "carry": "It's for {who}. It'll keep for as long as it takes."
  },
  "secrets": {
@@ -1111,6 +1115,7 @@
  "plants": {
   "beach_glory": "Goes wherever it likes along the ground, and flowers when it gets there.",
   "sea_daisy": "Yellow, cheerful and entirely salt-proof.",
+  "fan_flower": "Five petals, and every one of them on the same side.",
   "coconut": "Two weeks to grow up. Stand somewhere else when it's windy.",
   "pandanus": "It stands on its own roots, as if the ground were wet.",
   "silver_grass": "It shows you what the wind is doing.",
@@ -1175,7 +1180,7 @@
   "scarecrow": "dress it", "stone_planter": "plant in it", "glasshouse_frame": "open or close the lid", "glasshouse": "plant in it", "large_glasshouse": "plant in it", "sail_boat": "go out in it", "glass_garden": "plant it or mist it", "hanging_garden": "plant in it", "round_rug": "sit down", "small_round_rug": "sit down", "large_round_rug": "sit down", "long_mat": "sit down", "short_mat": "sit down", "longest_mat": "sit down",
   "picnic_blanket": "sit down", "gate": "open it", "mosaic": "turn it", "bunting": "make it flutter", "sand_garden": "rake the sand", "bed_roll": "lie down", "wide_bed_roll": "lie down",
   "bed": "lie down", "wide_bed": "lie down", "floor_lamp": "light it or put it out", "armchair": "sit down", "dresser": "change clothes", "stove": "cook", "mirror": "change clothes",
-  "bookcase": "read", "low_bookcase": "read", "wide_bookcase": "read", "teacup_sign": "read it", "somebody_sign": "read it", "music_stand": "play a line", "postbox": "read your letters", "old_case": "open it",
+  "bookcase": "read", "low_bookcase": "read", "wide_bookcase": "read", "teacup_sign": "read it", "somebody_sign": "read it", "music_stand": "play a line", "postbox": "see what's come", "old_case": "open it",
   "map_table": "see where the crab is", "peg_basket": "look in", "writing_box": "write something down", "flower_boots": "put flowers in them", "tea_tray": "make tea", "drying_rack": "hang flowers or fruit to dry",
   "plate_rack": "put plates on it", "dining_table": "sit and eat", "tiled_table": "sit and eat", "captains_chest": "open it", "canopy_bed": "lie down", "round_table": "sit and eat", "long_dining_table": "sit and eat", "dining_chair": "sit down", "dish_cupboard": "put your bowls, plates and cups in it", "kitchen_counter": "put dishes on it", "pantry": "put dishes in it", "bread_oven": "bake", "candle_jars": "light them or put them out", "shell_lamp": "light it or put it out",
   "spark_jar": "shake it", "stone_lantern": "light it or put it out", "fire_bowl": "light it", "harbour_lamp": "light it or put it out", "lighthouse": "light it or put it out", "wax_lamp": "light it or put it out",
@@ -1686,7 +1691,7 @@
     "sure": "Unravel this one? The wool goes back on its balls, and the knitting is gone.", "keep_it": "Keep it", "undo": "Undo", "redo": "Redo",
     "told_full": "That's as long as you wanted it. Finish it, or make it longer.", "told_finished": "It's on. To take it off, touch the scarf, or the basket.", "told_off": "Off it comes. It's folded in the basket, for when there's a chill.", "told_on": "And on it goes.",
     "two": "{a} & {b}", "one": "All {a}",
-    "wools": {"moonflower": "white", "pigface": "pink", "sea_daisy": "yellow", "ginger": "red", "coast_rosemary": "blue", "sea_spinach": "green", "beach_glory": "purple",
+    "wools": {"fan_flower": "lilac", "moonflower": "white", "pigface": "pink", "sea_daisy": "yellow", "ginger": "red", "coast_rosemary": "blue", "sea_spinach": "green", "beach_glory": "purple",
       "lilly_pilly": "crimson", "taro": "mauve", "banksia": "rust", "paper_daisy": "cream", "silver_grass": "silver", "finger_lime": "lime", "coconut": "brown", "pandanus": "orange", "grass_tree": "straw", "coral_daisy": "coral", "blue_glory": "cobalt", "blush_moonflower": "blush", "plum_ginger": "plum", "sky_daisy": "sky", "lagoon_daisy": "teal", "midnight_glory": "navy"}
   },
   "tall_shell": {"got": "A humming shell", "gives": "It's got the same hum.", "first": "It knows one tune, so far.", "more": "It knows another tune now."},

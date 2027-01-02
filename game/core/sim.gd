@@ -32,6 +32,7 @@ var out_on_ice := false  ## Whether they are on it at all, walking too.
 var came_across := {}  ## Who has come onto the ice on this visit, by id. They stay for the rest of it.
 var by_night := false  ## Whether it is dark where the player is, by their own clock. Some places are cold then.
 var by_dusk := false  ## Whether the sun is going down there. For whoever comes out in the evening, and not for cold or tides.
+var lines_wait := false  ## A message waits on the pager. Told by play/home/island.gd for the flag on the postbox. Not saved.
 var dirty := false
 var away_for := 0.0  ## Seconds between the last visit and this one. Not saved.
 var last_came_utc := 0.0  ## When the visit before this one began. Not saved.
@@ -151,6 +152,7 @@ func _furnish(now: float) -> void:
 	Blankets.gather(self)  # Once the rooms are known.
 	Firing.ensure(self)
 	Arranging.ensure(self)
+	Post.ensure(self)
 	Story.ensure(self)  # Last, because it goes by all the rest.
 
 

@@ -583,9 +583,23 @@
   "begun": "They've started. You can join in next time.",
   "full": "It's full this time."
  },
+ "outing": {
+  "asks": "{name}: {ask}",
+  "asks_far": "{name}: {ask} (Your crab walks to {place} first.)",
+  "asked": "Asked. You set off now, and whoever says yes comes too.",
+  "yes": "{name} is coming.",
+  "host_first": "Asked {name}. It's their crab, so you go when they say yes.",
+  "now": "{what}: {name} is here. Set off?",
+  "skips": "{name} would like to skip the walk. Touch Skip the walk if you would too.",
+  "skips_too": "Waiting for {names} to touch Skip the walk too.",
+  "cant": "{crab} can't set off for {place} from here. Ask again at home.",
+  "off": "{name} isn't coming after all."
+ },
  "alongside": {
   "stones": "Skim stones too",
   "kayak": "Go up the rope too",
+  "cafe": "Come into the café too",
+  "coast_path": "Walk along too",
   "sand": "Draw in the sand too",
   "stars": "Join up the stars too",
   "cup": "Sit by the cup too",

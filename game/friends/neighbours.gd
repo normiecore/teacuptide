@@ -1337,7 +1337,7 @@ func _open_guest(id: String) -> void:
 		open_page()
 		return
 	var name: String = together._card(id).name
-	game.hud.open_choice(together._start_name(Friends.say("with", {"names": together.called(id) + " is"})), [["Give a gift", together.giving.page._wrap_for.bind(id)], [Friends.say_in("swap", "do"), together.swapping.ask.bind(id)], ["Send them home", together.pages._ask_to_go.bind(id)]]
+	game.hud.open_choice(together._start_name(Friends.say("with", {"names": together.called(id) + " is"})), ([[together.outing.pages.words("go_somewhere"), together.outing.pages.open]] if together.outing.pages.is_ready() else []) + [["Give a gift", together.giving.page._wrap_for.bind(id)], [Friends.say_in("swap", "do"), together.swapping.ask.bind(id)], ["Send them home", together.pages._ask_to_go.bind(id)]]
 		+ ([["More", func() -> void: _open_pal_more(here[id], _open_guest.bind(id))]] if not here[id].is_empty() else ([["Report this name", func() -> void: together.report([name], open_page)]] if Friends.is_typed(name) else [])) + [["Back", _back_to_list]])
 
 

@@ -32,7 +32,10 @@ static func build(things: PackedFloat32Array, look: Look) -> Array[MeshInstance3
 	for i in range(0, things.size(), 6):
 		var what := int(things[i])
 		var at := Vector3(things[i + 1], things[i + 2], things[i + 3])
-		var key := Vector3i(what, (i / 6) % LOOKS, int(_beside_landing(at) or what == HUT))  # The simplest copy of a hut has a door in splinters.
+		var close := CoastPath.passes(at, 12.0)
+		if close and what == CLUMP:  # Its flowers are single squares. The path has plants of its own.
+			continue
+		var key := Vector3i(what, (i / 6) % LOOKS, int(close or _beside_landing(at) or what == HUT))  # The simplest copy of a hut has a door in splinters.
 		if not models.has(key):
 			models[key] = _simpler(_model(what, key.y), 0.045 if key.z else INF)
 		var size := things[i + 5]

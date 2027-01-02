@@ -255,12 +255,12 @@ static var SPOTS := Places.with("spots", {
 	"long_sand": {
 		"entry": [10, 13], "pickups": [[4, 11], [8, 9], [12, 12], [6, 6], [13, 8], [3, 8], [10, 5], [9, 14], [7, 12], [2, 11], [11, 7], [18, 9], [28, 9], [23, 13], [20, 6], [24, 12]],
 		"patch_wood": [3, 10], "patch_flower": [14, 10], "patch_found": [1, 9], "patch_boat": [23, 8], "crablets": [11, 10], "secret": [4, 5], "nell": [5, 9],
-		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1], "plough": [16, 5], "rack": [16, 12], "deck": [27, 12],
+		"prints_0": [11, 13], "prints_1": [11, 11], "prints_2": [9, 8], "prints_3": [6, 7], "hut": [8, 5], "way_in": [6, 1], "plough": [16, 5], "rack": [16, 12], "deck": [27, 12], "coast": [30, 8],
 	},
 	"river_mouth": {
 		"entry": [2, 13], "pickups": [[1, 11], [5, 9], [11, 9], [12, 6], [4, 5], [2, 8], [13, 9], [5, 7], [12, 8]],
 		"patch_grass": [3, 6], "patch_flower": [3, 9], "patch_found": [6, 10], "tree_frog": [12, 11], "hawk_moths": [12, 7], "bartle": [3, 12], "lamp": [5, 11], "path": [5, 1], "olive": [12, -4],
-		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12],
+		"lamp_1": [8, 12], "lamp_2": [9, 12], "lamp_3": [11, 12], "ferry_door": [12, 12], "coast": [0, 8],
 	},
 	"green_pool": {
 		"entry": [5, 15], "pickups": [[3, 10], [12, 10], [3, 12], [13, 11], [8, 12]], "patch_grass": [10, 15], "patch_flower": [13, 12], "patch_found": [3, 14], "secret": [2, 8],

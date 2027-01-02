@@ -194,7 +194,7 @@ static func is_told(sim: Sim, id: String) -> bool:
 	return of(sim).told.has(id)
 
 
-## Gives the player one thing: {"keepsake"}, {"garment"}, {"thing"} to put out at home, {"seed"}, {"dish"}, {"lens"} or {"cup"}. A {"pattern"} needs
+## Gives the player one thing: {"keepsake"}, {"garment"}, {"thing"} to put out at home, {"seed"}, {"dish"}, {"lens"}, {"cup"} or {"plate"}, which goes onto the postbox by itself (core/post.gd). A {"pattern"} needs
 ## no giving, because what can be made says itself which favour it waits for. Returns what was really handed over.
 static func hand_over(sim: Sim, gives: Dictionary, from: String, now: float) -> Dictionary:
 	var out := {}

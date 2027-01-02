@@ -1,0 +1,106 @@
+{
+ "note": "The penguins' cafe at River Mouth (core/cafe.gd, play/pastimes/cafe.gd). menu: what is always there. specials: one at a time, from that day of the year on, and each comes round again. Every drink is also a dish in food.json, and whoever has had it here often enough can make it at home. regulars: who may be in, which drink they tell you to have (\"special\" for the one on the slate), and their words. Beryl runs it. Keith carries the cups and never says a word.",
+ "menu": [
+  "cafe_coffee",
+  "cafe_matcha",
+  "cafe_cold_brew"
+ ],
+ "specials": [
+  {
+   "id": "cafe_autumn",
+   "from": 60
+  },
+  {
+   "id": "cafe_winter",
+   "from": 152
+  },
+  {
+   "id": "cafe_spring",
+   "from": 244
+  },
+  {
+   "id": "cafe_summer",
+   "from": 335
+  }
+ ],
+ "words": {
+  "see": "See the menu",
+  "ask": "What will you have?",
+  "special": "{drink}, on the slate",
+  "leave": "Not now",
+  "sip": "Drink",
+  "cheers": "Clink cups",
+  "coming": "{drink} is on its way.",
+  "full": "All four chairs are taken. You can sit when somebody gets up.",
+  "recipe": "Beryl has written out how to make {drink}. It's with your recipes at home."
+ },
+ "beryl": {
+  "first": "Come in. I opened for the ferry crowd. So far that's {bartle}.",
+  "nobody_yet": "one man and his cases",
+  "only_you": "you",
+  "again": [
+   "Sit by the window. Keith does the walking.",
+   "Eleven cups washed, none broken. Don't tell Keith it's a record.",
+   "Mind the third chair. Keith has polished it."
+  ],
+  "special": "There's {drink} on the slate. It comes down when the season turns.",
+  "touch": [
+   "I stand on a plank. Without it I'm a voice and a beak.",
+   "The urn came off a ferry. It still whistles at low tide.",
+   "Keith came in out of the rain once, and I handed him a tray."
+  ]
+ },
+ "keith_touch": [
+  "~ Keith is looking at something behind you. There's nothing behind you.",
+  "~ Keith looks at the counter, and then at you."
+ ],
+ "keith": [
+  "~ Keith puts the cup down and looks at the wall.",
+  "~ The cup is down. Keith is halfway back already.",
+  "~ Keith turns the handle away from you, and goes."
+ ],
+ "regulars": {
+  "bartle": {
+   "drink": "cafe_coffee",
+   "tip": "I have the pandanus coffee. I used to take it standing up.",
+   "pleased": "You had the coffee. Then there are two of us. I shall tell Beryl to expect us.",
+   "says": [
+    "I still sit facing the door. It's only habit now.",
+    "I came without my cases. I keep looking round for them."
+   ]
+  },
+  "postie": {
+   "drink": "cafe_cold_brew",
+   "tip": "Cold brew. You can carry it and still have a hand for the letters.",
+   "pleased": "Cold brew! That's three of us. Or five.",
+   "says": [
+    "I've a letter here for somebody. It'll come to me.",
+    "I've put a stamp on the saucer. I wasn't thinking."
+   ]
+  },
+  "holiday": {
+   "drink": "special",
+   "tip": "Have whatever's on the slate. Then nobody has to decide.",
+   "pleased": "You had the one on the slate. That's how I'd have done it.",
+   "says": [
+    "I left my own chair outside. It's having a better day than we are."
+   ]
+  },
+  "ines": {
+   "drink": "cafe_matcha",
+   "tip": "The matcha. It's the only green thing I don't argue with.",
+   "pleased": "You had the matcha. And? No, write it down first.",
+   "says": [
+    "There's no echo in here at all. I've checked."
+   ]
+  },
+  "baker": {
+   "drink": "cafe_coffee",
+   "tip": "The coffee, love. I've nothing to say about the buns.",
+   "pleased": "You had the coffee. I'd have put a loaf with it. I'd put a loaf with anything.",
+   "says": [
+    "I came in for one cup. I've baked six trays in my head."
+   ]
+  }
+ }
+}
