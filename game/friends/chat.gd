@@ -122,6 +122,8 @@ func set_unread(id: String, yes: bool) -> void:
 
 
 func turn(yes: bool) -> void:
+	if yes:
+		visit.door.about_to_write()
 	game.sim.state.friends.writes = yes
 	game.sim.dirty = true
 	game.save()
@@ -264,6 +266,7 @@ func open() -> void:
 ## The line to write in, over the keyboard, with things to do beside it. Whoever is typing has no need of phrases, so those
 ## lie one touch further.
 func open_line() -> void:
+	visit.door.about_to_write()
 	var hud: Hud = game.hud
 	_field = new_field(words("hint"), draft)
 	_field.text_changed.connect(func(t: String) -> void:

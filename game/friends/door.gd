@@ -152,6 +152,12 @@ func may_know() -> bool:
 	return _signed_in
 
 
+## Somebody opens a line to write in, or turns writing on.
+func about_to_write() -> void:
+	if can():
+		apple.ask("may_write")
+
+
 ## Whether the last words of a visit are still on their way.
 func is_leaving() -> bool:
 	return _leave_in >= 0.0

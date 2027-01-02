@@ -16,6 +16,7 @@ var _pal := {}  ## Whose page it is.
 var _ring := ""  ## Who is ringing on it.
 var _area: VBoxContainer  ## The lines on it. They change under the writing hand, and the rest stays.
 var _note: Label
+var _said := ""  ## What the friend's page has just said, such as that a line is left. It stays when the friends are looked at again meanwhile.
 var _field: LineEdit
 var _draft := ""
 var _button := Control.new()
@@ -158,6 +159,7 @@ func open_friend(pal: Dictionary) -> void:
 	if not _may(open_friend.bind(pal)):
 		return
 	_pal = pal
+	_said = ""
 	_area = VBoxContainer.new()
 	_note = hud._line("", 17, Hud.THREAD)
 	var parts := [hud._line(radio.together._start_name(radio.called(pal)), 21), _area, _note]
@@ -176,6 +178,7 @@ func open_friend(pal: Dictionary) -> void:
 
 
 func _writing(does: String, do: Callable) -> Control:
+	radio.together.door.about_to_write()
 	_field = Chat.new_field(words("hint"), _draft)
 	_field.text_changed.connect(func(t: String) -> void: _draft = t)
 	_field.text_submitted.connect(func(_t: String) -> void: do.call())
@@ -246,7 +249,9 @@ func look_again(says := "") -> void:
 		for l: Dictionary in radio.waiting.get(int(_pal.uid), []) if radio.is_turned_on() else []:
 			rows.append(_line_of(name, l.text, {"id": "", "name": name, "text": l.text, "pal": _pal}))
 		radio.mark_read(_pal)
-		_note.text = says if says != "" else _about_friend(name)
+		if says != "":
+			_said = says
+		_note.text = _said if _said != "" else _about_friend(name)
 	for row: Control in rows:
 		_area.add_child(row)
 	_area.visible = not rows.is_empty()

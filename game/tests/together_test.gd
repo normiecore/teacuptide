@@ -545,6 +545,18 @@ func build() -> void:
 	check(phones.ben.main.hud.toast_text().begins_with("Built by Fern and Pip"), phones.ben.main.hud.toast_text())
 
 
+## The tile furthest away that can be touched now, or the one they stand on.
+func _furthest_ground(who: String) -> Vector2i:
+	var at: Vector2i = phones[who].main.walker.tile
+	var far := at
+	for x in range(0, 7):
+		for y in range(0, 7):
+			var t := Vector2i(x, y)
+			if (t - at).length() > (far - at).length() and can_touch_ground(who, t):
+				far = t
+	return far
+
+
 func hands() -> void:
 	var ann: Node = phones.ann.main
 	var ben: Node = phones.ben.main
@@ -558,13 +570,9 @@ func hands() -> void:
 	await until(func() -> bool: return company("ann").hands.get("ben", "") == "me" and company("ben").hands.get("me", "") == "ann", "Ben takes it")
 	await until(func() -> bool: return company("cat").hands.get("ben", "") == "ann", "and Cat sees it")
 	await calm("ann")
-	var far := ann.walker.tile as Vector2i
-	for x in range(0, 7):
-		for y in range(0, 7):
-			var t := Vector2i(x, y)
-			if (t - ann.walker.tile).length() > (far - ann.walker.tile).length() and can_touch_ground("ann", t):
-				far = t
-	check(far != ann.walker.tile, "there is somewhere to go")
+	# Not looked for in one frame only: on a slow phone somebody may just be passing, or the view still turning.
+	await until(func() -> bool: return _furthest_ground("ann") != ann.walker.tile, "there is somewhere to go")
+	var far := _furthest_ground("ann")
 	await tap_at("ann", ground("ann", far))
 	await until(func() -> bool: return ann.walker.tile == far, "Ann leads the way", 15.0)
 	await until(func() -> bool: return maxi(absi(ben.walker.tile.x - far.x), absi(ben.walker.tile.y - far.y)) in [1, 2] and not ben.walker.is_walking(), "Ben comes along")
