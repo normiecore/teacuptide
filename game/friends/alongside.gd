@@ -6,8 +6,8 @@ extends VisitPart
 ## Said between phones: quiet {w}, I am at `w` now, or "" for no longer. quiet_do {w, ...}, something I did in it. What was
 ## drawn or joined before a friend came is the home's, and the host tells it: quiet_do {w, all}.
 
-const SHARED := ["stones", "sand", "stars", "cup", "hearth", "kayak", "cafe"]
-const ASHORE := ["stones", "sand", "kayak", "cafe"]
+const SHARED := ["stones", "sand", "stars", "cup", "hearth", "kayak", "cafe", "sailing", "kite"]
+const ASHORE := ["stones", "sand", "kayak", "cafe", "kite"]
 
 var who := {}  ## Who is at what: id to one of SHARED.
 var _told := ""
@@ -73,6 +73,14 @@ func step(dt: float) -> void:
 
 
 	_show_button(dt)
+
+
+## A guest touches the boat in the garden. At home it answers by itself (play/home/boat.gd).
+func use(thing: Dictionary) -> bool:
+	if thing.get("id") != SailBoat.ID or not visit.away.on():
+		return false
+	game.pastimes.named("sailing").go_to()
+	return true
 
 
 func _show_button(dt: float) -> void:

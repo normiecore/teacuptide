@@ -386,12 +386,17 @@ func _makes_sense() -> bool:
 
 ## Whether there is something to answer with a touch, beside the satchel.
 func is_up() -> bool:
-	return visit.party != null and not _pill.is_empty() and visit._button.visible
+	return visit.party != null and not _pill.is_empty() and _has_place()
+
+
+## While somebody is at something, what they can do there lies in this place.
+func _has_place() -> bool:
+	return visit._button.visible and not game.pastimes.is_on()
 
 
 func _show(dt: float) -> void:
 	_shown = move_toward(_shown, float(not _pill.is_empty()), dt * (3.5 if not _pill.is_empty() else 2.0))
-	_cloth.visible = _shown > 0.0 and visit._button.visible
+	_cloth.visible = _shown > 0.0 and _has_place()
 	if _cloth.visible:
 		if _laid_at != Paper.text or _laid_left != game.hud.left_hand:
 			_lay()

@@ -13,6 +13,7 @@ var on := false  ## Whether it is being done now.
 ## Callable that gives one. `yaw` is measured from the way the crab faces, or the beach when ashore. Changing it moves
 ## the view gently. Add "cut": true to go there behind a short blink instead.
 var look_from := {}
+var talks := false  ## Nobody needs their hands for long, so friends who are here can write while it goes on: the speech button is there.
 
 
 func _init(main: Node) -> void:

@@ -1395,13 +1395,16 @@ func _is_ground(at: Vector2) -> bool:
 
 
 func _show_button(dt: float) -> void:
-	var on: bool = is_together() and not others().is_empty() and (hosting() and game.mode in [game.Mode.HOME, game.Mode.SHORE] or game.mode == game.Mode.VISITING) \
+	var out: bool = game.pastimes.is_on() and game.pastimes.now.talks
+	var on: bool = is_together() and not others().is_empty() and (out or hosting() and game.mode in [game.Mode.HOME, game.Mode.SHORE] or game.mode == game.Mode.VISITING) \
 			and not game.hud.is_open() and not game.hud.cloth.open and not game.hud.framing and not _turning and not game.build.on  # The choices lie there while somebody builds.
 	_button.modulate.a = move_toward(_button.modulate.a, float(on), dt * 5.0)
 	_button.visible = _button.modulate.a > 0.0
 	var size: Vector2 = game.hud._root.get_viewport_rect().size
 	_button.position = Vector2(size.x - 18.0 - BUTTON if game.hud.left_hand else 18.0, size.y - game.hud._safe.y - 84)
-	if _button.visible:
+	if out:
+		_button.position = game.pastimes.place_to_talk(BUTTON)
+	elif _button.visible:
 		_button.position.y = game.hud.note.clear_of(_button.position.y, BUTTON)
 
 

@@ -16,6 +16,7 @@ func play() -> void:
 	await rowed()
 	await sailed()
 	await by_night()
+	await not_alone()
 	await no_going_now()
 	await kept_through_everything()
 
@@ -57,8 +58,8 @@ func rules() -> void:
 		s.state.home.terraces = [level]
 		check(not s.can_place("sail_boat", Content.ROOM_RECTS[level].position, 0), "it doesn't go into a %s" % level)
 	var b := {"id": "sail_boat", "built": 2}
-	check(SailBoat.stops(b, "night", false, false) == "dark" and SailBoat.stops(b.merged({"built": 3}, true), "night", false, false) == "", "after dark it takes a lantern")
-	check(SailBoat.stops(b, "day", true, false) == "walking" and SailBoat.stops(b, "day", false, true) == "company" and SailBoat.stops(b, "dusk", false, false) == "", "and what else stops it")
+	check(SailBoat.stops(b, "night", false) == "dark" and SailBoat.stops(b.merged({"built": 3}, true), "night", false) == "", "after dark it takes a lantern")
+	check(SailBoat.stops(b, "day", true) == "walking" and SailBoat.stops(b, "dusk", false) == "", "and what else stops it")
 
 
 ## Whatever a damaged home says of it, it can be drawn and taken out.
@@ -248,6 +249,45 @@ func by_night() -> void:
 	check(SeaLife.who(sim).has("lanternfish"), "a small light in the shell")
 	await home_again()
 	check(b.sea_glow == Vector3.ZERO and b.lights().is_empty(), "and at home it is dark again")
+	light("day")
+
+
+## Whoever goes alone has somebody from the island with them, or a small crab. Left alone it drifts, and somebody comes up.
+func not_alone() -> void:
+	light("dusk")
+	var b := boat()
+	sim.state.people.get_or_add("nell", {})["talks"] = 1
+	sim.state.quiet.erase("outings")
+	Outings.did(sim, "sailing", 1.0)
+	await launch()
+	check(b._mate_id == "nell" and b._mate.global_position.distance_to(b.here()) < 1.6, "Nell comes along: '%s'" % b._mate_id)
+	b._out_for = b.SAYS[0]
+	await wait(1.0)
+	check(main.hud._said.text in BoatVisitors.data.aboard.nell, "and says something: %s" % main.hud._said.text)
+	await picture("with_nell")
+	b._quiet = 60.0
+	b._idle = 60.0
+	b.visitors._next = 999.0
+	var was: float = b._a
+	await wait(5.0)
+	check(b._drifting and absf(b._a - was) * b._r > 0.6 and absf(b._a - was) * b._r < 4.5, "left alone it drifts a little: %.2f m" % (absf(b._a - was) * b._r))
+	check(BoatVisitors.could(Sim.new(main.content, 3), 50.0, "dusk").keys() == ["whale"], "nobody comes up whom this home hasn't met, but the whale")
+	check(BoatVisitors.could(sim, 20.0, "dusk").keys().all(func(id: String) -> bool: return id != "whale"), "and it only far out")
+	b.visitors.come("whale", -1.0)
+	await wait(9.0)
+	check(not b._drifting and main.view.further_off > 3.0, "the boat lies still for the whale, and the view draws back")
+	await picture("whale")
+	b._out_for = 100.0
+	await home_again()
+	check(Outings.times(sim, "sailing") == 2 and main.view.further_off == 0.0, "it was an outing")
+	var c: Dictionary = sim.crabs.out()[0] if not sim.crabs.out().is_empty() else {}
+	if not c.is_empty():
+		sim.crabs.data.walking_uid = int(c.uid)
+		await launch()
+		check(b._pal != null and b._mate == null, "the next time a small crab comes")
+		await wait(2.0)
+		await picture("with_crab")
+		await home_again()
 	light("day")
 
 

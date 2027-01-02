@@ -94,6 +94,7 @@ var _keeps := false
 var _melt := MELT
 var _flies := false
 var _anew := false  ## A view has been made up on the spot since the last frame.
+var further_off := 0.0  ## Metres further than the view says, for something large that comes by. Whoever sets it changes it slowly.
 var framed := {}  ## A view made up on the spot, used while `shot` is "framed". It has the same parts as those in SHOTS.
 var reach := []  ## How far that one lets the player go, as in LIMITS, or nothing if it can't be moved.
 var nearer := 1.0  ## See let_go_further().
@@ -393,12 +394,13 @@ func follow(dt: float, base_yaw: float, focus: Vector3) -> void:
 	var pitch := clampf(_now.pitch + _hand.tilt, 0.03, 1.4)
 	_lean = _lean.lerp(lean, quick if begun else 1.0 - exp(-dt * 2.0))
 	var middle := middle()
+	var far_off: float = (_now.distance + further_off) * _hand.zoom
 	var inside := shot == "behind"  # With rock all round, which this view looks through.
-	var climb := 0.0 if inside else _climb(middle, Vector3(sin(yaw), 0, cos(yaw)), _now.distance * _hand.zoom, pitch)
+	var climb := 0.0 if inside else _climb(middle, Vector3(sin(yaw), 0, cos(yaw)), far_off, pitch)
 	_over = climb if begun else lerpf(_over, climb, 1.0 - exp(-dt * 8.0))
 	pitch += _over
 	var way := Vector3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
-	focus_distance = _now.distance * _hand.zoom if inside else _clear_distance(middle, way, _now.distance * _hand.zoom)
+	focus_distance = far_off if inside else _clear_distance(middle, way, far_off)
 	position = middle + way * focus_distance
 	var floor_height: float = ground.call(position) if ground.is_valid() and not inside else -9.0 if inside else 0.0
 	position.y = maxf(position.y, floor_height + 1.2)

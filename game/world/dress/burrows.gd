@@ -357,6 +357,15 @@ static func _hill(shore: Shore) -> void:
 	m.by_hand(base, "grass")
 	for k in range(base, m.points.size()):
 		m.uvs[k] = Vector2(m.points[k].x, m.points[k].z + m.points[k].y) / 1.2
+	# Behind, it goes down into the land in a long slope, which is seen from the kite.
+	var slope := func(u: float, v: float) -> Vector3:
+		var x := (u * 2.0 - 1.0) * (side + 2.2 * v)
+		var near := smoothstep(0.0, 2.2, side - absf(x))
+		var z := back + 0.25 - v * (5.6 + 1.5 * sin(x * 0.55 + 1.0))
+		var foot := shore.floor_at(x, z)
+		return Vector3(x, lerpf(maxf(lerpf(foot, TOP, near), foot), foot - 0.06, smoothstep(0.0, 1.0, v)), z)
+	m.surf(16, 7, slope, func(u: float, v: float, q: Vector3) -> Color:
+		return LAND.lerp(Color("b59a4c"), smoothstep(0.1, 0.9, maxf(v, absf(u * 2.0 - 1.0) - 0.15) + 0.15 * sin(q.x * 1.7) * sin(q.z * 1.3))), false, true)
 	m.glow = 0.0
 	m.stuff = ""
 	Kit.front(m, WAY_IN, ROUND, UP)

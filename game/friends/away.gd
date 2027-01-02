@@ -374,7 +374,8 @@ func step(dt: float) -> void:
 		"drowsy": false, "music": false, "taken": {}, "roam": not pal.is_empty() and not down})
 	look.light_scene(hour, game.view, game.view.focus_distance, game._light_yaw - 0.95)
 	look.set_veil(game.view.veil, game.view.held)
-	var lamps: Array[Vector4] = home.lamps() + game.shore_lamps(sim)
+	var lamps: Array[Vector4] = home.lamps() + game.shore_lamps(sim) + game.pastimes.named("sailing").lights()
+	look.water.set_shader_parameter("glow_at", game.pastimes.named("sailing").sea_glow)
 	game.pastimes.named("hearth").flicker(lamps)
 	look.set_lamps(lamps, game.view.middle())
 	game.hud.dark = look.night
@@ -423,7 +424,7 @@ func _is_how() -> String:
 
 ## The giant crab may set out, or come to another beach, while somebody is down here. Nobody is left behind.
 func _look_after_beach() -> void:
-	if game.pastimes.is_on() and game.pastimes.now.id not in ["stars", "cup"] and (not has_beach() or beach() != game.shore):  # Fishing there.
+	if game.pastimes.is_on() and game.pastimes.now.id not in ["stars", "cup", "sailing"] and (not has_beach() or beach() != game.shore):  # Fishing there.
 		game.pastimes.leave()
 	if game.shore and game.mode == game.Mode.VISITING:
 		if not has_beach():
