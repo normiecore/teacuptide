@@ -324,7 +324,7 @@ func _swap() -> void:
 	plays = (plays + 1) % FireBand.INSTRUMENTS.size()
 	kept().plays = plays
 	_take_up(plays)
-	sound("place_wood", 0.3, 1.2)
+	sound("place", 0.3, 1.2)
 	_tell()
 
 
@@ -344,7 +344,7 @@ func _keep(notes: Array) -> void:
 func _take_out() -> void:
 	_taken = true
 	var new := FireBand.take_out(game.sim, game.clock.now())
-	sound("sizzle", 0.4)
+	sound("clink", 0.3, 0.8)
 	sound("cloth", 0.4, 1.2)
 	game.buzz(0.15)
 	_puff(12)
